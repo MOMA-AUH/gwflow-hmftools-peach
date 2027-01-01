@@ -1,16 +1,15 @@
 import shlex
-from pathlib import Path
 
 from gwflow import Task, task_template
 
-from .inputs import validate
+from .inputs import resolve_image, validate
 from .parameters import validate_sample
 from .resources import job_budget
 
 
 @task_template
-def peach(*, normal, germline_vcf, haplotypes, functions, drugs, resources, image) -> Task:
-    """Run hmftools-peach:2.0.0--hdfd78af_1 in an explicitly staged SIF."""
+def peach(*, normal, germline_vcf, haplotypes, functions, drugs, resources, image=None) -> Task:
+    """Run hmftools-peach:2.0.0--hdfd78af_1 using the released image or a local override."""
     options, heap = job_budget(resources)
 
     validate_sample(normal)
@@ -24,10 +23,10 @@ def peach(*, normal, germline_vcf, haplotypes, functions, drugs, resources, imag
             "-haplotypes_file", "haplotypes.tsv", "-function_file", "functions.tsv",
             "-drugs_file", "drugs.tsv", "-output_dir", "./"]
 
-    validate(staged, image)
+    validate(staged)
     task = Task(inputs=list(staged.values()))
     target = task.target("process", inputs=task.inputs, stage_as=staged,
-                         outputs=list(outputs.values()), image=Path(image), **options)
+                         outputs=list(outputs.values()), image=resolve_image(image), **options)
     target << shlex.join(args)
     for key, filename in outputs.items():
         task.retain(key, source=target.output(filename), path=filename)
