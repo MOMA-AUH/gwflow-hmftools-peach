@@ -28,6 +28,7 @@ test:
   commands:
     - python -c "from inspect import signature; from gwflow_hmftools_peach import peach; assert signature(peach).parameters['image'].default is None"
     - python -c "from gwflow_hmftools_peach import peach"
+    - python -c "import json; from importlib.resources import files; json.loads(files('gwflow_hmftools_peach').joinpath('image-manifest.json').read_text())"
 
 about:
   summary: {{ project["description"] }}
